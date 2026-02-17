@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LaGrange</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f; --surface: #111418; --surface2: #181c22;
+    --border: #252b34; --accent: #e8401a; --text: #c8d0dc;
+    --text-dim: #5a6475; --text-bright: #eef2f8;
+    --green: #2ecc71; --yellow: #f5a623; --red: #e8401a; --blue: #3498db;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Exo 2', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(255,255,255,0.01) 40px, rgba(255,255,255,0.01) 41px),
+                repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(255,255,255,0.01) 40px, rgba(255,255,255,0.01) 41px);
+    pointer-events: none; z-index: 0;
+  }
+
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,12,15,0.97); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border); padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between; height: 64px;
+  }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-icon {
+    width: 36px; height: 36px; background: var(--accent);
+    clip-path: polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+    animation: pulse 3s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+  .logo-text { font-family:'Rajdhani',sans-serif; font-size:26px; font-weight:700; letter-spacing:3px; color:var(--text-bright); }
+  .logo-text span { color: var(--accent); }
+  .header-right { display:flex; align-items:center; gap:12px; }
+  .header-search {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px 14px; color: var(--text); font-family: 'Exo 2', sans-serif;
+    font-size: 13px; width: 200px; outline: none; transition: border-color 0.2s, width 0.3s;
+  }
+  .header-search:focus { border-color: var(--accent); width: 260px; }
+  .header-search::placeholder { color: var(--text-dim); }
+
+  .status-dot {
+    display: flex; align-items: center; gap: 6px;
+    font-family: 'Rajdhani', sans-serif; font-size: 12px; font-weight: 600;
+    letter-spacing: 1px; text-transform: uppercase;
+    padding: 5px 10px; border-radius: 20px; border: 1px solid var(--border); transition: all 0.4s;
+  }
+  .status-dot .dot { width: 8px; height: 8px; border-radius: 50%; transition: background 0.4s; }
+  .status-dot.online  { color: var(--green);  border-color: rgba(46,204,113,0.3); }
+  .status-dot.online  .dot { background: var(--green);  box-shadow: 0 0 6px var(--green); animation: blink 2s infinite; }
+  .status-dot.offline { color: var(--yellow); border-color: rgba(245,166,35,0.3); }
+  .status-dot.offline .dot { background: var(--yellow); }
+  .status-dot.syncing { color: var(--blue);   border-color: rgba(52,152,219,0.3); }
+  .status-dot.syncing .dot { background: var(--blue); animation: blinkfast 0.6s infinite; }
+  @keyframes blink     { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  @keyframes blinkfast { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  .tabs-bar {
+    display: flex; align-items: center; gap: 4px; padding: 16px 24px 0;
+    border-bottom: 1px solid var(--border); position: relative; z-index: 1;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .tabs-bar::-webkit-scrollbar { display: none; }
+  .tab {
+    padding: 10px 18px; background: none; border: 1px solid transparent; border-bottom: none;
+    color: var(--text-dim); font-family: 'Rajdhani', sans-serif; font-size: 14px; font-weight: 600;
+    letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; border-radius: 6px 6px 0 0;
+    transition: all 0.2s; display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  }
+  .tab:hover { color: var(--text); background: var(--surface2); }
+  .tab.active { color: var(--text-bright); background: var(--surface); border-color: var(--border); border-bottom-color: var(--surface); margin-bottom: -1px; position: relative; }
+  .tab.active::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--accent); border-radius: 2px 2px 0 0; }
+  .tab-badge { background: var(--surface2); color: var(--text-dim); font-family: 'Share Tech Mono', monospace; font-size: 11px; padding: 2px 7px; border-radius: 10px; border: 1px solid var(--border); }
+  .tab.active .tab-badge { background: var(--accent); color: white; border-color: var(--accent); }
+  .btn-add-tab { padding: 8px 14px; background: none; border: 1px dashed var(--border); color: var(--text-dim); font-family: 'Rajdhani', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 1px; cursor: pointer; border-radius: 6px; transition: all 0.2s; white-space: nowrap; }
+  .btn-add-tab:hover { color: var(--accent); border-color: var(--accent); }
+
+  main { padding: 24px; position: relative; z-index: 1; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  .toolbar { display:flex; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+  .toolbar-left { display:flex; gap:10px; flex:1; flex-wrap:wrap; }
+  .toolbar-right { display:flex; gap:10px; }
+  .search-bar { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 14px; color: var(--text); font-family: 'Exo 2', sans-serif; font-size: 13px; outline: none; transition: border-color 0.2s; min-width: 200px; }
+  .search-bar:focus { border-color: var(--accent); }
+  .search-bar::placeholder { color: var(--text-dim); }
+
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 6px; font-family: 'Rajdhani', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 1px; cursor: pointer; border: none; transition: all 0.2s; text-transform: uppercase; }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #c73515; transform: translateY(-1px); }
+  .btn-ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text-dim); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-danger-sm { background: transparent; color: var(--red); border: 1px solid transparent; padding: 5px 9px; font-size: 13px; border-radius: 5px; cursor: pointer; font-family: 'Rajdhani', sans-serif; font-weight: 600; transition: all 0.2s; }
+  .btn-danger-sm:hover { background: rgba(232,64,26,0.1); border-color: var(--red); }
+  .btn-edit-sm { background: transparent; color: var(--text-dim); border: 1px solid transparent; padding: 5px 9px; font-size: 13px; border-radius: 5px; cursor: pointer; font-family: 'Rajdhani', sans-serif; font-weight: 600; transition: all 0.2s; }
+  .btn-edit-sm:hover { color: var(--blue); border-color: var(--blue); background: rgba(52,152,219,0.1); }
+
+  .table-wrapper { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 400px; }
+  thead { background: var(--surface2); }
+  th { font-family: 'Rajdhani', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; cursor: pointer; user-select: none; }
+  th:hover { color: var(--text); }
+  th.sorted { color: var(--accent); }
+  td { padding: 12px 16px; font-size: 14px; border-bottom: 1px solid rgba(37,43,52,0.5); vertical-align: middle; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .td-actions { display: flex; gap: 4px; }
+
+  .tab-header { display:flex; align-items:center; gap:10px; margin-bottom:16px; flex-wrap:wrap; }
+  .tab-header-name { font-family:'Rajdhani',sans-serif; font-size:20px; font-weight:700; letter-spacing:2px; color:var(--text-bright); flex:1; }
+
+  .empty-state { text-align:center; padding:60px 20px; color:var(--text-dim); }
+  .empty-state .ei { font-size:48px; margin-bottom:12px; opacity:0.4; }
+  .empty-state p { font-size:14px; line-height:1.8; }
+
+  .col-list { display:flex; flex-direction:column; gap:8px; }
+  .col-item { display:flex; align-items:center; gap:10px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:8px 12px; }
+  .col-item-name { flex:1; font-family:'Share Tech Mono',monospace; font-size:13px; color:var(--text); }
+  .col-type-badge { font-family:'Rajdhani',sans-serif; font-size:11px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:var(--text-dim); background:var(--surface); border:1px solid var(--border); padding:2px 8px; border-radius:4px; }
+  .add-col-row { display:flex; gap:10px; flex-wrap:wrap; padding-top:16px; border-top:1px solid var(--border); margin-top:8px; }
+
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.82); backdrop-filter:blur(5px); z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; animation:fadeIn 0.2s ease; }
+  .modal { background:var(--surface); border:1px solid var(--border); border-radius:12px; width:100%; max-width:540px; max-height:90vh; overflow-y:auto; animation:slideUp 0.25s ease; }
+  @keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+  .modal-header { display:flex; align-items:center; justify-content:space-between; padding:20px 24px; border-bottom:1px solid var(--border); }
+  .modal-title { font-family:'Rajdhani',sans-serif; font-size:17px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--text-bright); display:flex; align-items:center; gap:10px; }
+  .modal-title::before { content:''; display:inline-block; width:3px; height:18px; background:var(--accent); }
+  .modal-close { background:none; border:none; color:var(--text-dim); font-size:20px; cursor:pointer; padding:4px; border-radius:4px; transition:all 0.2s; }
+  .modal-close:hover { color:var(--text); background:var(--surface2); }
+  .modal-body { padding:24px; display:flex; flex-direction:column; gap:14px; }
+  .modal-footer { display:flex; justify-content:flex-end; gap:10px; padding:16px 24px; border-top:1px solid var(--border); }
+  .form-group { display:flex; flex-direction:column; gap:6px; }
+  .form-label { font-family:'Rajdhani',sans-serif; font-size:12px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-dim); }
+  .form-input, .form-select, .form-textarea { background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:10px 14px; color:var(--text-bright); font-family:'Exo 2',sans-serif; font-size:14px; outline:none; transition:border-color 0.2s; width:100%; }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color:var(--accent); box-shadow:0 0 0 2px rgba(232,64,26,0.1); }
+  .form-textarea { resize:vertical; min-height:80px; }
+
+  .loading-screen { position:fixed; inset:0; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; z-index:9999; transition:opacity 0.4s; }
+  .loading-logo { font-family:'Rajdhani',sans-serif; font-size:36px; font-weight:700; letter-spacing:4px; color:var(--text-bright); }
+  .loading-logo span { color:var(--accent); }
+  .loading-bar { width:200px; height:3px; background:var(--border); border-radius:3px; overflow:hidden; }
+  .loading-bar-inner { height:100%; background:var(--accent); border-radius:3px; animation:loadbar 1.5s ease-in-out infinite; }
+  @keyframes loadbar { 0%{width:0%;margin-left:0} 50%{width:60%;margin-left:20%} 100%{width:0%;margin-left:100%} }
+  .loading-text { font-family:'Share Tech Mono',monospace; font-size:12px; color:var(--text-dim); }
+
+  .notif { position:fixed; bottom:24px; right:24px; background:var(--surface); border-radius:8px; padding:12px 20px; font-family:'Rajdhani',sans-serif; font-size:15px; font-weight:600; letter-spacing:1px; z-index:9999; box-shadow:0 4px 20px rgba(0,0,0,0.5); animation:slideInR 0.3s ease, fadeOutR 0.3s ease 2.2s forwards; }
+  .notif.success { color:var(--green); border:1px solid rgba(46,204,113,0.4); }
+  .notif.info    { color:var(--blue);  border:1px solid rgba(52,152,219,0.4); }
+  .notif.warn    { color:var(--yellow);border:1px solid rgba(245,166,35,0.4); }
+  @keyframes slideInR { from{transform:translateX(100%);opacity:0} to{transform:translateX(0);opacity:1} }
+  @keyframes fadeOutR { to{transform:translateX(100%);opacity:0} }
+
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-track { background:var(--bg); }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+  ::-webkit-scrollbar-thumb:hover { background:var(--text-dim); }
+  @media(max-width:600px) { .header-search{width:120px} .tab{font-size:12px;padding:8px 10px} }
+</style>
+</head>
+<body>
+
+<div class="loading-screen" id="loadingScreen">
+  <div class="loading-logo">LA<span>GRANGE</span></div>
+  <div class="loading-bar"><div class="loading-bar-inner"></div></div>
+  <div class="loading-text" id="loadingText">Connexion à Firebase...</div>
+</div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚙</div>
+    <div class="logo-text">LA<span>GRANGE</span></div>
+  </div>
+  <div class="header-right">
+    <input class="header-search" type="text" placeholder="🔍 Recherche..." oninput="onSearch(this.value)">
+    <div class="status-dot offline" id="statusDot">
+      <div class="dot"></div>
+      <span id="statusLabel">Hors ligne</span>
+    </div>
+  </div>
+</header>
+
+<div class="tabs-bar" id="tabsBar"></div>
+<main id="mainArea"></main>
+
+<div class="modal-overlay" id="modalOverlay" style="display:none" onclick="bgClose(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="mTitle">—</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="mBody"></div>
+    <div class="modal-footer" id="mFoot"></div>
+  </div>
+</div>
+
+<!-- Firebase CDN compat (fonctionne en file:// et en serveur) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+// ── FIREBASE INIT ─────────────────────────────────────────
+firebase.initializeApp({
+  apiKey: "AIzaSyC6kC2Qi8TgrPi5B2RpIURa4E7nBvZRU60",
+  authDomain: "lagrangedatabase.firebaseapp.com",
+  databaseURL: "https://lagrangedatabase-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "lagrangedatabase",
+  storageBucket: "lagrangedatabase.firebasestorage.app",
+  messagingSenderId: "559456618597",
+  appId: "1:559456618597:web:7feef894a1e18d91a99e8c"
+});
+
+const db = firebase.database();
+
+// ── CACHE LOCAL (fallback hors ligne) ─────────────────────
+const CACHE_KEY = 'lagrange_cache';
+function saveCache(data) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch(e){} }
+function loadCache()     { try { return JSON.parse(localStorage.getItem(CACHE_KEY)||'null'); } catch(e){ return null; } }
+
+// ── STATE ─────────────────────────────────────────────────
+let S = { tabs: [] };
+let activeId = null;
+let sorts = {};
+let q = '';
+let firebaseReady = false;
+
+// ── UTILS ─────────────────────────────────────────────────
+function nid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function getTab(id) { return S.tabs.find(t => t.id === id); }
+
+function defaultState() {
+  return { tabs: [
+    { id: nid(), name: 'Pièces',   icon: '🔧', columns: [], rows: [] },
+    { id: nid(), name: 'Capteurs', icon: '📡', columns: [], rows: [] },
+    { id: nid(), name: 'Voyants',  icon: '💡', columns: [], rows: [] }
+  ]};
+}
+
+// ── STATUS ────────────────────────────────────────────────
+function setStatus(mode) {
+  const dot = document.getElementById('statusDot');
+  const lbl = document.getElementById('statusLabel');
+  dot.className = 'status-dot ' + mode;
+  lbl.textContent = mode === 'online' ? 'En ligne' : mode === 'offline' ? 'Hors ligne' : 'Synchro...';
+}
+
+window.addEventListener('online',  () => { setStatus('syncing'); push(); setTimeout(() => setStatus('online'), 1500); notify('☁️ De retour en ligne — synchronisation...', 'info'); });
+window.addEventListener('offline', () => { setStatus('offline'); notify('📶 Hors ligne — cache local actif', 'warn'); });
+
+// ── FIREBASE SYNC ─────────────────────────────────────────
+function hideLoading() {
+  const ls = document.getElementById('loadingScreen');
+  if (ls) { ls.style.opacity = '0'; setTimeout(() => ls.remove(), 400); }
+}
+
+// Timeout si Firebase ne répond pas (ex: hors ligne dès le départ)
+const loadTimeout = setTimeout(() => {
+  if (!firebaseReady) {
+    const cached = loadCache();
+    S = cached || defaultState();
+    if (!activeId && S.tabs.length) activeId = S.tabs[0].id;
+    setStatus('offline');
+    hideLoading();
+    render();
+    notify('📶 Hors ligne — données du cache chargées', 'warn');
+  }
+}, 4000);
+
+// Écoute temps réel
+db.ref('lagrange').on('value', (snap) => {
+  firebaseReady = true;
+  clearTimeout(loadTimeout);
+  setStatus('online');
+
+  const val = snap.val();
+  if (val && val.tabs) {
+    S = val;
+    S.tabs.forEach(t => {
+      if (!t.columns) t.columns = [];
+      if (!t.rows)    t.rows    = [];
+    });
+  } else {
+    // Première utilisation
+    S = defaultState();
+    push();
+  }
+
+  saveCache(S);
+  if (!activeId && S.tabs.length) activeId = S.tabs[0].id;
+  hideLoading();
+  render();
+}, (err) => {
+  // Erreur Firebase → cache
+  if (!firebaseReady) {
+    firebaseReady = true;
+    clearTimeout(loadTimeout);
+    const cached = loadCache();
+    S = cached || defaultState();
+    if (!activeId && S.tabs.length) activeId = S.tabs[0].id;
+    setStatus('offline');
+    hideLoading();
+    render();
+  }
+});
+
+function push() {
+  db.ref('lagrange').set(S)
+    .then(() => { saveCache(S); setStatus('online'); })
+    .catch(() => { saveCache(S); setStatus('offline'); });
+}
+
+// ── RENDER ────────────────────────────────────────────────
+function render() { renderTabs(); renderMain(); }
+
+function renderTabs() {
+  document.getElementById('tabsBar').innerHTML =
+    S.tabs.map(t => `
+      <button class="tab ${t.id===activeId?'active':''}" onclick="switchTab('${t.id}')">
+        ${t.icon} ${esc(t.name)}
+        <span class="tab-badge">${(t.rows||[]).length}</span>
+      </button>`).join('') +
+    `<button class="btn-add-tab" onclick="openNewTab()">＋ Nouvel onglet</button>`;
+}
+
+function renderMain() {
+  const area = document.getElementById('mainArea');
+  if (!activeId) {
+    area.innerHTML = `<div class="empty-state"><div class="ei">🗂</div><p>Clique sur <strong>＋ Nouvel onglet</strong> pour commencer.</p></div>`;
+    return;
+  }
+  const t = getTab(activeId);
+  if (!t) return;
+
+  let rows = [...(t.rows||[])];
+  if (q) rows = rows.filter(r => (t.columns||[]).some(c => String(r[c.id]||'').toLowerCase().includes(q)));
+
+  const sc = sorts[t.id];
+  if (sc && sc.col) {
+    rows.sort((a,b) => {
+      const av = String(a[sc.col]||'').toLowerCase();
+      const bv = String(b[sc.col]||'').toLowerCase();
+      return sc.dir==='asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+    });
+  }
+
+  let tableHtml = '';
+  if (!t.columns || t.columns.length === 0) {
+    tableHtml = `<div class="empty-state"><div class="ei">📋</div><p>Aucune colonne définie.<br>Clique sur <strong>⚙ Gérer les colonnes</strong> pour créer tes champs.</p></div>`;
+  } else if (rows.length === 0) {
+    tableHtml = `<div class="table-wrapper"><div class="empty-state"><div class="ei">📭</div><p>Aucune entrée.<br>Clique sur <strong>＋ Ajouter une ligne</strong>.</p></div></div>`;
+  } else {
+    tableHtml = `<div class="table-wrapper"><table>
+      <thead><tr>
+        ${t.columns.map(c=>`<th class="${sc&&sc.col===c.id?'sorted':''}" onclick="sortBy('${t.id}','${c.id}')">${esc(c.name)} ${sc&&sc.col===c.id?(sc.dir==='asc'?'↑':'↓'):'↕'}</th>`).join('')}
+        <th></th>
+      </tr></thead>
+      <tbody>
+        ${rows.map(r=>`<tr>
+          ${t.columns.map(c=>`<td title="${esc(String(r[c.id]||''))}">${esc(String(r[c.id]||'—'))}</td>`).join('')}
+          <td><div class="td-actions">
+            <button class="btn-edit-sm" onclick="openEditRow('${t.id}','${r.id}')">✏</button>
+            <button class="btn-danger-sm" onclick="delRow('${t.id}','${r.id}')">✕</button>
+          </div></td>
+        </tr>`).join('')}
+      </tbody>
+    </table></div>`;
+  }
+
+  area.innerHTML = `
+    <div class="tab-header">
+      <span class="tab-header-name">${t.icon} ${esc(t.name)}</span>
+      <button class="btn btn-ghost btn-sm" onclick="openColManager('${t.id}')">⚙ Gérer les colonnes</button>
+      <button class="btn btn-ghost btn-sm" onclick="openRenameTab('${t.id}')">✏ Renommer</button>
+      <button class="btn btn-ghost btn-sm" style="color:var(--red);border-color:rgba(232,64,26,0.4)" onclick="delTab('${t.id}')">🗑</button>
+    </div>
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <input class="search-bar" placeholder="Rechercher dans ${esc(t.name)}..." value="${esc(q)}" oninput="onSearch(this.value)">
+      </div>
+      <div class="toolbar-right">
+        <button class="btn btn-primary" onclick="openAddRow('${t.id}')">＋ Ajouter une ligne</button>
+      </div>
+    </div>
+    ${tableHtml}`;
+}
+
+// ── TABS ──────────────────────────────────────────────────
+function switchTab(id) { activeId = id; q = ''; render(); }
+
+function openNewTab() {
+  modal('Nouvel onglet', `
+    <div class="form-group"><label class="form-label">Nom *</label>
+      <input class="form-input" id="nt_name" placeholder="Ex: Outils, Fluides..." autofocus></div>
+    <div class="form-group"><label class="form-label">Icône (emoji)</label>
+      <input class="form-input" id="nt_icon" value="📁" maxlength="4"></div>`,
+    [{l:'Annuler',c:'btn-ghost',a:'closeModal()'},{l:'✓ Créer',c:'btn-primary',a:'doNewTab()'}]);
+}
+function doNewTab() {
+  const name = document.getElementById('nt_name').value.trim();
+  const icon = document.getElementById('nt_icon').value.trim() || '📁';
+  if (!name) { alert('Donne un nom.'); return; }
+  const t = { id: nid(), name, icon, columns: [], rows: [] };
+  S.tabs.push(t); activeId = t.id;
+  push(); closeModal(); render(); notify('✅ Onglet créé', 'success');
+}
+
+function openRenameTab(id) {
+  const t = getTab(id);
+  modal('Renommer l\'onglet', `
+    <div class="form-group"><label class="form-label">Nom</label>
+      <input class="form-input" id="rt_name" value="${esc(t.name)}" autofocus></div>
+    <div class="form-group"><label class="form-label">Icône</label>
+      <input class="form-input" id="rt_icon" value="${esc(t.icon)}" maxlength="4"></div>`,
+    [{l:'Annuler',c:'btn-ghost',a:'closeModal()'},{l:'✓ OK',c:'btn-primary',a:`doRenameTab('${id}')`}]);
+}
+function doRenameTab(id) {
+  const t = getTab(id);
+  t.name = document.getElementById('rt_name').value.trim() || t.name;
+  t.icon = document.getElementById('rt_icon').value.trim() || t.icon;
+  push(); closeModal(); render(); notify('✅ Renommé', 'success');
+}
+
+function delTab(id) {
+  const t = getTab(id);
+  if (!confirm(`Supprimer "${t.name}" et toutes ses données ?`)) return;
+  S.tabs = S.tabs.filter(x => x.id !== id);
+  activeId = S.tabs.length ? S.tabs[0].id : null;
+  push(); render(); notify('🗑 Onglet supprimé', 'info');
+}
+
+// ── COLUMNS ───────────────────────────────────────────────
+function openColManager(tid) {
+  const t = getTab(tid);
+  const list = !t.columns || t.columns.length === 0
+    ? `<p style="color:var(--text-dim);font-size:13px;text-align:center;padding:12px 0">Aucune colonne. Ajoutes-en une ci-dessous.</p>`
+    : `<div class="col-list">${t.columns.map(c=>`
+        <div class="col-item">
+          <span class="col-item-name">${esc(c.name)}</span>
+          <span class="col-type-badge">${c.type}</span>
+          <button class="btn-edit-sm" onclick="openEditCol('${tid}','${c.id}')">✏</button>
+          <button class="btn-danger-sm" onclick="doDelCol('${tid}','${c.id}')">✕</button>
+        </div>`).join('')}</div>`;
+  modal(`⚙ Colonnes — ${esc(t.name)}`, `
+    ${list}
+    <div class="add-col-row">
+      <input class="form-input" id="nc_name" placeholder="Nom de la colonne" style="flex:1;min-width:130px">
+      <select class="form-select" id="nc_type" style="width:130px">
+        <option value="texte">Texte</option>
+        <option value="nombre">Nombre</option>
+        <option value="date">Date</option>
+        <option value="note">Note longue</option>
+      </select>
+      <button class="btn btn-primary btn-sm" onclick="doAddCol('${tid}')">＋ Ajouter</button>
+    </div>`,
+    [{l:'Fermer',c:'btn-ghost',a:'closeModal()'}]);
+}
+function doAddCol(tid) {
+  const t = getTab(tid);
+  const name = document.getElementById('nc_name').value.trim();
+  const type = document.getElementById('nc_type').value;
+  if (!name) { alert('Donne un nom à la colonne.'); return; }
+  if (!t.columns) t.columns = [];
+  t.columns.push({ id: nid(), name, type });
+  push(); openColManager(tid); renderMain(); notify('✅ Colonne ajoutée', 'success');
+}
+function openEditCol(tid, cid) {
+  const t = getTab(tid);
+  const c = t.columns.find(x => x.id === cid);
+  modal('Modifier la colonne', `
+    <div class="form-group"><label class="form-label">Nom</label>
+      <input class="form-input" id="ec_name" value="${esc(c.name)}" autofocus></div>
+    <div class="form-group"><label class="form-label">Type</label>
+      <select class="form-select" id="ec_type">
+        <option value="texte"  ${c.type==='texte' ?'selected':''}>Texte</option>
+        <option value="nombre" ${c.type==='nombre'?'selected':''}>Nombre</option>
+        <option value="date"   ${c.type==='date'  ?'selected':''}>Date</option>
+        <option value="note"   ${c.type==='note'  ?'selected':''}>Note longue</option>
+      </select></div>`,
+    [{l:'Annuler',c:'btn-ghost',a:`openColManager('${tid}')`},{l:'✓ OK',c:'btn-primary',a:`doEditCol('${tid}','${cid}')`}]);
+}
+function doEditCol(tid, cid) {
+  const t = getTab(tid);
+  const c = t.columns.find(x => x.id === cid);
+  c.name = document.getElementById('ec_name').value.trim() || c.name;
+  c.type = document.getElementById('ec_type').value;
+  push(); openColManager(tid); renderMain(); notify('✅ Colonne modifiée', 'success');
+}
+function doDelCol(tid, cid) {
+  const t = getTab(tid);
+  const c = t.columns.find(x => x.id === cid);
+  if (!confirm(`Supprimer la colonne "${c.name}" ?`)) return;
+  t.columns = t.columns.filter(x => x.id !== cid);
+  (t.rows||[]).forEach(r => delete r[cid]);
+  push(); openColManager(tid); renderMain(); notify('🗑 Colonne supprimée', 'info');
+}
+
+// ── ROWS ──────────────────────────────────────────────────
+function openAddRow(tid) {
+  const t = getTab(tid);
+  if (!t.columns || t.columns.length === 0) { alert('Ajoute d\'abord des colonnes via ⚙ Gérer les colonnes.'); return; }
+  modal(`＋ Ajouter — ${esc(t.name)}`, rowForm(t, null),
+    [{l:'Annuler',c:'btn-ghost',a:'closeModal()'},{l:'💾 Enregistrer',c:'btn-primary',a:`doSaveRow('${tid}',null)`}]);
+}
+function openEditRow(tid, rid) {
+  const t = getTab(tid);
+  const r = (t.rows||[]).find(x => x.id === rid);
+  modal(`✏ Modifier — ${esc(t.name)}`, rowForm(t, r),
+    [{l:'Annuler',c:'btn-ghost',a:'closeModal()'},{l:'💾 Enregistrer',c:'btn-primary',a:`doSaveRow('${tid}','${rid}')`}]);
+}
+function rowForm(t, r) {
+  return (t.columns||[]).map(c => {
+    const val = r ? (r[c.id]||'') : '';
+    if (c.type === 'note') return `<div class="form-group"><label class="form-label">${esc(c.name)}</label>
+      <textarea class="form-textarea" id="rf_${c.id}">${esc(String(val))}</textarea></div>`;
+    const it = c.type==='nombre'?'number':c.type==='date'?'date':'text';
+    return `<div class="form-group"><label class="form-label">${esc(c.name)}</label>
+      <input class="form-input" type="${it}" id="rf_${c.id}" value="${esc(String(val))}" placeholder="${esc(c.name)}"></div>`;
+  }).join('');
+}
+function doSaveRow(tid, rid) {
+  const t = getTab(tid);
+  if (!t.rows) t.rows = [];
+  const isNew = !rid;
+  let r = rid ? t.rows.find(x => x.id === rid) : { id: nid() };
+  (t.columns||[]).forEach(c => {
+    const el = document.getElementById('rf_' + c.id);
+    if (el) r[c.id] = el.value.trim();
+  });
+  if (isNew) t.rows.push(r);
+  push(); closeModal(); render(); notify(isNew ? '✅ Ligne ajoutée' : '✅ Ligne modifiée', 'success');
+}
+function delRow(tid, rid) {
+  if (!confirm('Supprimer cette ligne ?')) return;
+  const t = getTab(tid);
+  t.rows = (t.rows||[]).filter(x => x.id !== rid);
+  push(); render(); notify('🗑 Ligne supprimée', 'info');
+}
+
+// ── SORT & SEARCH ─────────────────────────────────────────
+function sortBy(tid, cid) {
+  if (!sorts[tid]) sorts[tid] = {};
+  const sc = sorts[tid];
+  sc.col === cid ? sc.dir = sc.dir==='asc'?'desc':'asc' : (sc.col = cid, sc.dir = 'asc');
+  renderMain();
+}
+function onSearch(v) { q = v.toLowerCase(); renderMain(); }
+
+// ── MODAL ─────────────────────────────────────────────────
+function modal(title, body, buttons) {
+  document.getElementById('mTitle').textContent = title;
+  document.getElementById('mBody').innerHTML = body;
+  document.getElementById('mFoot').innerHTML = buttons.map(b=>
+    `<button class="btn ${b.c}" onclick="${b.a}">${b.l}</button>`).join('');
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+function closeModal() { document.getElementById('modalOverlay').style.display = 'none'; }
+function bgClose(e) { if (e.target===document.getElementById('modalOverlay')) closeModal(); }
+
+// ── NOTIFY ────────────────────────────────────────────────
+function notify(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = `notif ${type}`; el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2700);
+}
+
+// ── INIT STATUS ───────────────────────────────────────────
+setStatus(navigator.onLine ? 'syncing' : 'offline');
+document.getElementById('loadingText').textContent = navigator.onLine
+  ? 'Connexion à Firebase...'
+  : 'Hors ligne — chargement du cache...';
+</script>
+</body>
+</html>
